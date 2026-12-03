@@ -520,6 +520,8 @@ h1 {
 .pos-nav{font-family:var(--display-font);font-size:13px;letter-spacing:2px;padding:7px 14px;border-radius:4px;border:1.5px solid var(--border2);background:transparent;color:var(--text-dim);cursor:pointer;transition:all 0.1s;}
 .pos-nav:hover{border-color:var(--accent);color:var(--accent);}
 .pos-labels{display:flex;gap:12px;flex-wrap:wrap;}
+.pos-hl-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px dashed var(--border2);}
+.pos-hl-btn{font-size:12px;padding:5px 11px;}
 .pos-label{flex:1;min-width:280px;display:flex;flex-direction:column;gap:4px;padding:10px 16px;background:var(--surface2);border:1px solid var(--border);border-left:5px solid var(--accent);border-radius:6px;}
 .pos-shape{font-family:var(--display-font);font-size:46px;font-weight:700;letter-spacing:4px;line-height:1;display:flex;align-items:baseline;gap:12px;}
 .pos-shape-tag{font-size:16px;letter-spacing:3px;color:var(--text-dim);}
@@ -941,6 +943,16 @@ h1 {
       <span class="flat-toggle-label">Hide Notes</span>
       <div class="flat-toggle-switch"><div class="flat-toggle-knob"></div></div>
     </div>
+  </div>
+  <div class="pos-hl-row" id="posHLRow" style="display:none">
+    <span class="scale-mode-label">Highlight:</span>
+    <button class="pos-btn pos-hl-btn" data-hl="off" onclick="setScaleHL(null)">OFF</button>
+    <button class="pos-btn pos-hl-btn" data-hl="all" onclick="setScaleHL('all')">ALL SHAPES</button>
+    <button class="pos-btn pos-hl-btn" data-hl="1" onclick="setScaleHL(1)">1<span class="pos-btn-shape">E</span></button>
+    <button class="pos-btn pos-hl-btn" data-hl="2" onclick="setScaleHL(2)">2<span class="pos-btn-shape">D</span></button>
+    <button class="pos-btn pos-hl-btn" data-hl="3" onclick="setScaleHL(3)">3<span class="pos-btn-shape">C</span></button>
+    <button class="pos-btn pos-hl-btn" data-hl="4" onclick="setScaleHL(4)">4<span class="pos-btn-shape">A</span></button>
+    <button class="pos-btn pos-hl-btn" data-hl="5" onclick="setScaleHL(5)">5<span class="pos-btn-shape">G</span></button>
   </div>
   <div class="pos-labels" id="posLabels"></div>
 </div>
@@ -1430,7 +1442,7 @@ function toggleScale(mode){
 // Position order walks up the neck: E, D, C, A, G shapes.
 // Major shapes are named by the major chord shape; minor, pentatonic and
 // blues shapes are named by the minor chord shape built on the same root.
-let scalePos=1, scaleHideNotes=false;
+let scalePos=1, scaleHideNotes=false, scaleHL='all';
 const POS_SHAPES=['E','D','C','A','G'];
 const OPEN_ABS=[40,45,50,55,59,64];
 // Major scale patterns, fret offsets per string (low E first) from the root on the low E string
@@ -1445,6 +1457,10 @@ const MAJ_CAGED={
 const MINOR_TO_MAJ_SHAPE={E:'G',D:'E',C:'D',A:'C',G:'A'};
 const POS_MODE_COLORS={pent:'#40a8e0',blues:'#20c0b0',major:'#70b840',minor:'#9060d0'};
 const POS_MODE_TEXT={pent:'#70d0ff',blues:'#60f0e0',major:'#a0e060',minor:'#c090ff'};
+// One color per CAGED shape for the all-shapes boxes on the full neck
+const POS_SHAPE_COLORS=['#ff7a3d','#22e6ff','#ff4df2','#4dff9a','#ffe84d'];
+const POS_SHAPE_CORES=['#ffe4d6','#e0fbff','#ffe0fc','#e0ffec','#fffbe0'];
+const POS_SHAPE_LANES=[0,1,0,1,2];
 const POS_MODE_NAMES={pent:'Minor Pentatonic',blues:'Blues Scale',major:'Major Scale',minor:'Natural Minor Scale'};
 
 function lowEFret(pc){for(let f=1;f<=12;f++)if((STRINGS[0].open+f)%12===pc)return f;return 12;}
@@ -1488,9 +1504,36 @@ function getScaleDots(mode,r){
   const dots=new Set();
   if(scalePos==='full'){
     for(let si=0;si<STR_COUNT;si++)for(let f=0;f<=FRETS;f++)if(set.has((STRINGS[si].open+f)%12))dots.add(`${si}_${f}`);
+    if(scaleHL==='all'){
+      const boxes=[],small=[];
+      for(let pos=1;pos<=5;pos++){
+        const pp=posDotsFor(mode,r,pos);
+        [-12,0,12].forEach(k=>{
+          const lo=pp.lo+k,hi=pp.hi+k;
+          const pts=[...pp.dots].map(d=>d.split('_').map(Number)).map(([si,f])=>[si,f+k]).filter(([si,f])=>f>=0&&f<=FRETS);
+          if(!pts.length)return;
+          const fs=pts.map(q=>q[1]);
+          const box={pos,lo:Math.min(...fs),hi:Math.max(...fs),cutL:lo<0,cutR:hi>FRETS,pts};
+          (box.hi-box.lo<2?small:boxes).push(box);
+        });
+      }
+      // a sliver cut off by the nut or the last fret is only kept if it holds a note no other shape covers
+      const cov=new Set();boxes.forEach(b=>b.pts.forEach(q=>cov.add(q.join('_'))));
+      small.forEach(b=>{if(b.pts.some(q=>!cov.has(q.join('_')))){boxes.push(b);b.pts.forEach(q=>cov.add(q.join('_')));}});
+      boxes.sort((a,b)=>a.lo-b.lo||a.hi-b.hi);
+      return {dots,lo:0,hi:FRETS,full:true,all:boxes};
+    }
+    if(scaleHL){
+      const hp=posDotsFor(mode,r,scaleHL);
+      return {dots,lo:hp.lo,hi:hp.hi,full:true,hl:hp.dots};
+    }
     return {dots,lo:0,hi:FRETS,full:true};
   }
-  const p=scalePos-1;
+  const pp=posDotsFor(mode,r,scalePos);
+  return {dots:pp.dots,lo:pp.lo,hi:pp.hi,full:false};
+}
+function posDotsFor(mode,r,pos){
+  const dots=new Set(),p=pos-1;
   const base=p===0?0:fitPosPts(rawPosPts(mode,r,0),0).lo;
   const fit=fitPosPts(rawPosPts(mode,r,p),base);
   fit.pts.forEach(([s,f])=>dots.add(`${s}_${f}`));
@@ -1498,12 +1541,45 @@ function getScaleDots(mode,r){
     const b5=(r+6)%12;
     for(let si=0;si<STR_COUNT;si++)for(let f=fit.lo;f<=fit.hi;f++)if((STRINGS[si].open+f)%12===b5)dots.add(`${si}_${f}`);
   }
-  return {dots,lo:fit.lo,hi:fit.hi,full:false};
+  return {dots,lo:fit.lo,hi:fit.hi};
 }
 
 function setScalePos(p){scalePos=p;renderNeck();}
+// Outline that hugs a shape string by string (stair-steps), so notes outside the shape are never inside it
+function posOutlinePath(pts,pad){
+  const rows=[];
+  for(let si=STR_COUNT-1;si>=0;si--){
+    const fs=pts.filter(p=>p[0]===si).map(p=>p[1]);
+    if(!fs.length)continue;
+    const xs=fs.map(f=>f===0?PAD_L-14:fretSlotX(f));
+    rows.push({y:strY(si),L:Math.min(...xs)-pad,R:Math.max(...xs)+pad});
+  }
+  if(!rows.length)return '';
+  const n=rows.length,yTop=rows[0].y-pad,yBot=rows[n-1].y+pad;
+  const mid=i=>(rows[i].y+rows[i+1].y)/2;
+  let v=[[rows[0].L,yTop],[rows[0].R,yTop]];
+  for(let i=0;i<n;i++){const yb=i<n-1?mid(i):yBot;v.push([rows[i].R,yb]);if(i<n-1)v.push([rows[i+1].R,yb]);}
+  v.push([rows[n-1].L,yBot]);
+  for(let i=n-1;i>=0;i--){const yt=i>0?mid(i-1):yTop;v.push([rows[i].L,yt]);if(i>0)v.push([rows[i-1].L,yt]);}
+  // drop repeated and straight-through points so only real bends remain
+  v=v.filter((p,i)=>{const q=v[(i+v.length-1)%v.length];return Math.abs(p[0]-q[0])>0.5||Math.abs(p[1]-q[1])>0.5;});
+  v=v.filter((p,i)=>{const a=v[(i+v.length-1)%v.length],c=v[(i+1)%v.length];return !((Math.abs(a[0]-p[0])<0.5&&Math.abs(c[0]-p[0])<0.5)||(Math.abs(a[1]-p[1])<0.5&&Math.abs(c[1]-p[1])<0.5));});
+  // bend the glass: round every corner
+  const m=v.length,pt=(a,b,r)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,k=Math.min(r,L/2)/L;return [a[0]+dx*k,a[1]+dy*k];};
+  let d='';
+  for(let i=0;i<m;i++){
+    const p=v[i],a=v[(i+m-1)%m],c=v[(i+1)%m],p1=pt(p,a,10),p2=pt(p,c,10);
+    d+=(i===0?`M${p1[0]},${p1[1]}`:` L${p1[0]},${p1[1]}`)+` Q${p[0]},${p[1]} ${p2[0]},${p2[1]}`;
+  }
+  return d+' Z';
+}
+// With several scales on, the all-shapes boxes are drawn for one scale only, so the neck stays readable
+function posBoxMode(){return ['major','minor','pent','blues'].find(m=>scaleModes.has(m))||null;}
+function setScaleHL(p){scaleHL=p;renderNeck();}
 function stepScalePos(d){
-  if(scalePos==='full'){scalePos=d>0?1:5;}
+  if(scalePos==='full'&&scaleHL==='all'){scaleHL=d>0?1:5;}
+  else if(scalePos==='full'&&scaleHL){scaleHL=((scaleHL-1+d+5)%5)+1;}
+  else if(scalePos==='full'){scalePos=d>0?1:5;}
   else{scalePos=((scalePos-1+d+5)%5)+1;}
   renderNeck();
 }
@@ -1515,9 +1591,14 @@ function updatePosUI(posInfo){
   const show=scaleModes.size>0&&!activeTriadScale&&!formulaChordState;
   wrap.style.display=show?'flex':'none';
   if(!show)return;
-  document.querySelectorAll('.pos-btn').forEach(b=>{
+  document.querySelectorAll('.pos-btn[data-pos]').forEach(b=>{
     const v=b.dataset.pos==='full'?'full':Number(b.dataset.pos);
     b.classList.toggle('active',v===scalePos);
+  });
+  document.getElementById('posHLRow').style.display=scalePos==='full'?'flex':'none';
+  document.querySelectorAll('.pos-hl-btn').forEach(b=>{
+    const v=b.dataset.hl==='off'?null:b.dataset.hl==='all'?'all':Number(b.dataset.hl);
+    b.classList.toggle('active',v===scaleHL);
   });
   document.getElementById('posHideToggle').classList.toggle('active',scaleHideNotes);
   const r=CHR.indexOf(state.key);
@@ -1527,7 +1608,24 @@ function updatePosUI(posInfo){
     const keyName=spKeyName(r,m==='major'?'maj':'min');
     const info=posInfo[m],col=POS_MODE_TEXT[m],bord=POS_MODE_COLORS[m];
     let big,detail,note='';
-    if(info.full){
+    if(info.full&&info.all){
+      const boxMode=posBoxMode();
+      big=`FULL NECK<span class="pos-shape-tag">&middot;</span>ALL SHAPES`;
+      if(m===boxMode){
+        const order=info.all.map(b=>`<span style="color:${POS_SHAPE_COLORS[b.pos-1]};font-weight:700">${POS_SHAPES[b.pos-1]}</span> ${b.lo}&ndash;${b.hi}`).join(' &rarr; ');
+        detail=`${keyName} ${POS_MODE_NAMES[m]} &middot; ${order}`;
+        note='Each shape has its own colored box, with its bracket and name under the neck. Where two boxes overlap, the shapes share those notes, and that is where you slide from one shape into the next. Click a bracket to focus on one shape.';
+      } else {
+        detail=`${keyName} ${POS_MODE_NAMES[m]} &middot; every note`;
+        note=`Shape boxes are drawn for the ${POS_MODE_NAMES[boxMode]} only. Turn it off to box this scale.`;
+      }
+    } else if(info.full&&info.hl){
+      const shape=POS_SHAPES[scaleHL-1];
+      const unit=(m==='pent'||m==='blues')?'Box':'Position';
+      big=`FULL NECK<span class="pos-shape-tag">&middot;</span>${shape} SHAPE`;
+      detail=`${keyName} ${POS_MODE_NAMES[m]} &middot; ${unit} ${scaleHL} highlighted &middot; Frets ${info.lo}&ndash;${info.hi}`;
+      note='Every note in the key is showing. The highlighted shape is at full color and the rest of the neck is faded, so you can see how this shape connects to the ones next to it.';
+    } else if(info.full){
       big='FULL NECK';
       detail=`${keyName} ${POS_MODE_NAMES[m]} &middot; every note, frets 0&ndash;${FRETS}`;
     } else {
@@ -1548,7 +1646,7 @@ function updatePosUI(posInfo){
     }
     if(scaleHideNotes)note=(note?note+' ':'')+'Notes hidden: only roots are showing. Play the shape from memory, then turn Hide Notes off to check.';
     html+=`<div class="pos-label" style="border-left-color:${bord}">
-      <div class="pos-shape" style="color:${col}">${big}${m!=='major'&&!info.full?'<span class="pos-shape-tag">'+(m==='minor'?'MINOR':m==='pent'?'PENT':'BLUES')+'</span>':''}</div>
+      <div class="pos-shape" style="color:${col}">${big}${m!=='major'&&(!info.full||info.hl||info.all)?'<span class="pos-shape-tag">'+(m==='minor'?'MINOR':m==='pent'?'PENT':'BLUES')+'</span>':''}</div>
       <div class="pos-detail">${detail}</div>
       ${note?`<div class="pos-note">${note}</div>`:''}
     </div>`;
@@ -1583,8 +1681,42 @@ function buildMultiScaleSVG(root){
   if(scaleModes.has('major')) SCALE_INTERVALS.major.forEach(i=>{majChrMap  [(r+i)%12]=SCALE_DEGREE_LABELS.major[i];});
   if(scaleModes.has('minor')) SCALE_INTERVALS.minor.forEach(i=>{minorChrMap[(r+i)%12]=SCALE_DEGREE_LABELS.minor[i];});
   let s=buildNeckBase();
+  const boxMode=posBoxMode(),allBoxes=boxMode&&posInfo[boxMode]&&posInfo[boxMode].all;
+  if(allBoxes){
+    const LANE_H=24,extra=3*LANE_H+14,H2=H+extra;
+    s=s.replace(`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"`,`<svg width="${W}" height="${H2}" viewBox="0 0 ${W} ${H2}"`);
+    s=s.replace(`<rect width="${W}" height="${H}" fill="#0e0d0b" rx="6"/>`,`<rect width="${W}" height="${H2}" fill="#0e0d0b" rx="6"/><defs><filter id="neonGlow" x="-15%" y="-25%" width="130%" height="150%"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="g1"/><feGaussianBlur in="SourceGraphic" stdDeviation="9" result="g2"/><feMerge><feMergeNode in="g2"/><feMergeNode in="g2"/><feMergeNode in="g1"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="neonGlowB" x="-10%" y="-400%" width="120%" height="900%"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="g1"/><feGaussianBlur in="SourceGraphic" stdDeviation="8" result="g2"/><feMerge><feMergeNode in="g2"/><feMergeNode in="g1"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`);
+    const bot=PAD_T+(STR_COUNT-1)*STR_H+30;
+    allBoxes.forEach(b=>{
+      const col=POS_SHAPE_COLORS[b.pos-1],lane=POS_SHAPE_LANES[b.pos-1],ins=lane*7;
+      const pad=23+lane*4,xs=b.pts.map(q=>q[1]===0?PAD_L-14:fretSlotX(q[1]));
+      const x1=Math.min(...xs)-pad,x2=Math.max(...xs)+pad;
+      const dPath=posOutlinePath(b.pts,pad);
+      s+=`<path d="${dPath}" fill="${col}" fill-opacity="0.025" stroke="none"/>`;
+      const dash=b.cutL||b.cutR?' stroke-dasharray="10 7"':'';
+      s+=`<path d="${dPath}" fill="none" stroke="${col}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" filter="url(#neonGlow)"${dash}/>`;
+      s+=`<path d="${dPath}" fill="none" stroke="${POS_SHAPE_CORES[b.pos-1]}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"${dash}/>`;
+      const by=bot+12+lane*LANE_H+8;
+      s+=`<g style="cursor:pointer" onclick="setScaleHL(${b.pos})">`;
+      s+=`<rect x="${x1}" y="${by-12}" width="${x2-x1}" height="${LANE_H-2}" fill="transparent"/>`;
+      const bp=`M${x1},${by-7} Q${x1},${by} ${x1+7},${by} L${x2-7},${by} Q${x2},${by} ${x2},${by-7}`;
+      s+=`<path d="${bp}" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round" filter="url(#neonGlowB)"/>`;
+      s+=`<path d="${bp}" fill="none" stroke="${POS_SHAPE_CORES[b.pos-1]}" stroke-width="1.3" stroke-linecap="round"/>`;
+      const lbl=(x2-x1)<150?`${b.pos} ${POS_SHAPES[b.pos-1]}`:`${b.pos} ${POS_SHAPES[b.pos-1]} SHAPE`,tw=lbl.length*8+14,cx=(x1+x2)/2;
+      s+=`<rect x="${cx-tw/2}" y="${by-10}" width="${tw}" height="20" rx="3" fill="#0e0d0b"/>`;
+      s+=`<text x="${cx}" y="${by+5}" text-anchor="middle" font-family="Courier New,monospace" font-size="13" font-weight="700" fill="${col}" style="text-shadow:0 0 6px ${col}">${lbl}</text>`;
+      s+=`</g>`;
+    });
+    // keep the fret numbers readable on top of the boxes
+    DOT_FRETS.forEach(df=>{
+      if(df>FRETS)return;
+      const x=fretLineX(df)-FRET_W/2;
+      s+=`<rect x="${x-12}" y="${PAD_T-33}" width="24" height="17" rx="3" fill="#0e0d0b"/>`;
+      s+=`<text x="${x}" y="${PAD_T-20}" text-anchor="middle" font-family="Courier New,monospace" font-size="12" fill="#8a8478">${df}</text>`;
+    });
+  }
   Object.keys(posInfo).forEach(m=>{
-    const pi=posInfo[m];if(pi.full)return;
+    const pi=posInfo[m];if(pi.full&&!pi.hl)return;
     const x1=pi.lo===0?PAD_L-34:fretLineX(pi.lo-1)+2,x2=fretLineX(pi.hi)-2;
     s+=`<rect x="${x1}" y="${PAD_T-24}" width="${x2-x1}" height="${(STR_COUNT-1)*STR_H+48}" rx="6" fill="${POS_MODE_COLORS[m]}" fill-opacity="0.07" stroke="${POS_MODE_COLORS[m]}" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="6 4"/>`;
   });
@@ -1599,6 +1731,9 @@ function buildMultiScaleSVG(root){
       if(scaleModes.has('major')&&majDots.has(`${si}_${f}`))   hits.push({mode:'major', deg:majChrMap  [chrIdx]||'1'});
       if(scaleModes.has('minor')&&minorDots.has(`${si}_${f}`)) hits.push({mode:'minor', deg:minorChrMap[chrIdx]||'1'});
       if(hits.length===0) continue;
+      const hlAny=Object.values(posInfo).some(pi=>pi.hl);
+      const inHL=!hlAny||hits.some(h=>posInfo[h.mode].hl&&posInfo[h.mode].hl.has(`${si}_${f}`));
+      s+=`<g opacity="${inHL?1:0.22}">`;
       if(hits.length===1){
         const{deg}=hits[0],c=SCALE_DOT_COLORS[deg]||SCALE_DOT_COLORS['1'];
         s+=`<circle cx="${x}" cy="${y}" r="17" fill="${c.fill}" stroke="${c.stroke}" stroke-width="2.5"/>`;
@@ -1612,6 +1747,7 @@ function buildMultiScaleSVG(root){
         const lbl=dotLabelMode==='note'?scaleNoteName(hits[0].mode,chrIdx,r):dotLabelMode==='fret'?(f===0?'O':String(f)):(chrIdx===r?'1':'★');
         s+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-family="Courier New,monospace" font-size="11" font-weight="700" fill="${OVERLAP_DOT.text}">${lbl}</text>`;
       }
+      s+=`</g>`;
     }
   }
   s+=`</svg>`;
