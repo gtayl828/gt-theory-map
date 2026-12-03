@@ -3,6 +3,8 @@
 <html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Greg's Guitar Theory Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yellowtail&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg:           #0e0d0b;
@@ -810,6 +812,79 @@ h1 {
 .dt-hdr-status.done{color:#80e8a0;}
 @media (max-width:700px){.dt-ret{grid-template-columns:1fr;gap:4px;}.dt-hdr-btn{font-size:14px;letter-spacing:2px;padding:8px 12px;}}
 
+
+/* ════════════════ BAR ROOM THEME ════════════════
+   Brick wall, dark wood panels, neon tubes. Layered on top of the base styles. */
+:root{
+  --bg:#0a0605; --surface:#17100b; --surface2:#20160f; --border:#3a2819; --border2:#4c3523;
+  --text:#ece2cf; --text-dim:#9a8a74; --text-faint:#7a6c5a;
+  --accent:#ffd23f;
+  --neon-blue:#3fd2ff; --neon-red:#ff3b4e; --neon-yellow:#ffd23f; --neon-white:#fff4e6;
+  --wood:linear-gradient(180deg,rgba(255,190,120,0.05),rgba(0,0,0,0) 40%),
+         repeating-linear-gradient(92deg,rgba(0,0,0,0) 0 22px,rgba(0,0,0,0.13) 22px 24px,rgba(0,0,0,0) 24px 57px,rgba(255,200,140,0.025) 57px 59px),
+         linear-gradient(180deg,#1b120c,#140d08);
+}
+body{
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -5%,rgba(255,150,80,0.16),rgba(0,0,0,0) 70%),
+    radial-gradient(ellipse at center,rgba(0,0,0,0.35) 0%,rgba(0,0,0,0.82) 100%),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='72'><rect width='160' height='72' fill='%230a0504'/><rect x='2' y='2' width='76' height='32' rx='2' fill='%233b1a11'/><rect x='82' y='2' width='76' height='32' rx='2' fill='%2333160f'/><rect x='-38' y='38' width='76' height='32' rx='2' fill='%23401d13'/><rect x='42' y='38' width='76' height='32' rx='2' fill='%23361810'/><rect x='122' y='38' width='76' height='32' rx='2' fill='%23401d13'/><rect x='10' y='8' width='30' height='10' fill='%23542a1a' opacity='.35'/><rect x='100' y='20' width='40' height='8' fill='%23200c07' opacity='.5'/><rect x='60' y='46' width='34' height='12' fill='%23582c1c' opacity='.3'/></svg>");
+  background-attachment:fixed,fixed,scroll;
+  background-color:#0a0605;
+}
+/* wood panels */
+.header,.info-bar,.view-panel,.pos-wrap,.collapse-panel,.neck-wrap,.legend,.theory-panel,.cof-section,
+.triad-scale-legend,#scaleLegend,#formulaPanel,.neck-zoom-wrap{
+  background:var(--wood)!important;
+  border-color:#3a2819!important;
+  box-shadow:0 1px 0 rgba(255,200,140,0.06) inset,0 10px 30px rgba(0,0,0,0.55),0 -1px 18px rgba(255,190,90,0.05);
+}
+.neck-zoom-wrap{border:1px solid #3a2819;border-radius:8px;padding:8px 14px;}
+.neck-wrap{box-shadow:0 0 0 1px #3a2819,0 0 26px rgba(63,210,255,0.07),0 12px 34px rgba(0,0,0,0.6)!important;}
+.header{border-left:4px solid var(--neon-blue)!important;box-shadow:-6px 0 22px -6px var(--neon-blue),0 10px 30px rgba(0,0,0,0.55)!important;}
+
+/* neon title */
+@keyframes neonOn{0%{opacity:.15}8%{opacity:1}11%{opacity:.25}16%{opacity:1}22%{opacity:.45}26%,100%{opacity:1}}
+h1{color:var(--neon-white);animation:neonOn 1.6s ease-out 1;
+  text-shadow:0 0 2px #fff,0 0 8px var(--neon-blue),0 0 18px var(--neon-blue),0 0 38px #1f8fff,0 0 70px #1f6aff;}
+.header-sub{color:#b9a88f;}
+
+/* LITE BEER wall sign */
+.bar-sign{margin-left:auto;display:flex;flex-direction:column;align-items:center;line-height:.9;padding:4px 18px;user-select:none;pointer-events:none;}
+.bar-sign + .header-btns{margin-left:0;}
+.bs-lite{font-family:'Yellowtail','Brush Script MT','Segoe Script',cursive;font-size:54px;color:#fff0f2;
+  text-shadow:0 0 2px #fff,0 0 7px var(--neon-red),0 0 16px var(--neon-red),0 0 32px #ff1030,0 0 60px #ff0028;
+  transform:rotate(-6deg);animation:neonOn 2.2s ease-out .4s 1 backwards;}
+.bs-beer{font-family:var(--display-font);font-size:26px;letter-spacing:10px;padding-left:10px;color:#effcff;margin-top:2px;
+  text-shadow:0 0 2px #fff,0 0 7px var(--neon-blue),0 0 15px var(--neon-blue),0 0 30px #1f8fff;
+  animation:neonOn 1.8s ease-out .9s 1 backwards;}
+.bs-line{width:150px;height:3px;border-radius:3px;margin-top:6px;background:#fff6d0;
+  box-shadow:0 0 4px var(--neon-yellow),0 0 10px var(--neon-yellow),0 0 22px #ffb000;}
+@media (max-width:900px){.bar-sign{display:none;}.bar-sign + .header-btns{margin-left:auto;}}
+
+/* buttons light up like a tube switching on */
+.key-btn.active,.q-btn.act-maj,.q-btn.act-min,.pos-btn.active,.scale-btn[class*="active-"],.triad-str-btn.active-triad,
+.inv-btn.a-root,.inv-btn.a-first,.inv-btn.a-second,.formula-chip-btn.selected{
+  box-shadow:0 0 6px currentColor,0 0 14px -2px currentColor,inset 0 0 8px -3px currentColor;
+  text-shadow:0 0 6px currentColor;
+}
+.key-btn:not(.active),.q-btn:not(.act-maj):not(.act-min),.pos-btn:not(.active){background:#140d09;border-color:#3d2a1b;}
+.view-tab.active{background:transparent!important;color:var(--neon-yellow)!important;border-bottom-color:var(--neon-yellow)!important;
+  text-shadow:0 0 6px var(--neon-yellow),0 0 14px #ffae00;box-shadow:inset 0 -3px 10px -6px var(--neon-yellow);}
+.tools-btn{background:#140d09!important;color:var(--neon-yellow)!important;border-color:var(--neon-yellow)!important;
+  text-shadow:0 0 6px var(--neon-yellow);box-shadow:0 0 8px rgba(255,210,63,.5),inset 0 0 8px rgba(255,210,63,.2);}
+.tools-drop{background:#140d09!important;border-color:#4c3523!important;}
+.dt-hdr-btn{box-shadow:0 0 8px rgba(128,232,160,.45),inset 0 0 8px rgba(128,232,160,.15);text-shadow:0 0 6px #80e8a0;}
+.pos-shape,.info-key{text-shadow:0 0 12px currentColor;}
+.cof-title{color:var(--neon-white)!important;text-shadow:0 0 4px var(--neon-red),0 0 12px var(--neon-red),0 0 26px #ff1030;}
+
+/* modals: same wall, wood and neon */
+.tr-overlay,.cb-overlay,.cp-overlay{background:rgba(6,3,2,0.88)!important;}
+.tr-modal,.cb-modal,.cp-modal{background:var(--wood)!important;border-color:#4c3523!important;
+  box-shadow:0 0 0 1px #2a1c12,0 0 40px rgba(63,210,255,0.08),0 24px 70px rgba(0,0,0,0.85)!important;}
+.tr-header,.cb-header,.cp-header{background:rgba(10,6,4,0.55)!important;}
+.tr-title,.cb-title,.cp-title{text-shadow:0 0 6px currentColor,0 0 16px currentColor;}
+.cb-neck-wrap{background:#0b0705!important;}
 </style>
 </head>
 <body>
@@ -821,6 +896,7 @@ h1 {
     <span class="header-sub">Triad Visualizer · Circle of Fifths · Full Neck · All Positions</span>
     <button class="dt-hdr-btn" onclick="openDT()">DAILY TRAINING<span class="dt-hdr-status" id="dtHdrStatus"></span></button>
   </div>
+  <div class="bar-sign" aria-hidden="true"><span class="bs-lite">Lite</span><span class="bs-beer">BEER</span><span class="bs-line"></span></div>
   <div class="header-btns">
     <div class="tools-menu" id="toolsMenu">
       <button class="tools-btn" onclick="toggleTools(event)">TOOLS<span class="tools-caret">&#9662;</span></button>
@@ -1460,6 +1536,7 @@ const POS_MODE_TEXT={pent:'#70d0ff',blues:'#60f0e0',major:'#a0e060',minor:'#c090
 // One color per CAGED shape for the all-shapes boxes on the full neck
 const POS_SHAPE_COLORS=['#ff7a3d','#22e6ff','#ff4df2','#4dff9a','#ffe84d'];
 const POS_SHAPE_CORES=['#ffe4d6','#e0fbff','#ffe0fc','#e0ffec','#fffbe0'];
+const POS_MODE_NEON={pent:'#3fb8ff',blues:'#2ff0d8',major:'#7dff4a',minor:'#b46bff'};
 const POS_SHAPE_LANES=[0,1,0,1,2];
 const POS_MODE_NAMES={pent:'Minor Pentatonic',blues:'Blues Scale',major:'Major Scale',minor:'Natural Minor Scale'};
 
@@ -1573,6 +1650,7 @@ function posOutlinePath(pts,pad){
   }
   return d+' Z';
 }
+const NEON_DEFS='<defs><filter id="neonGlow" x="-15%" y="-25%" width="130%" height="150%"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="g1"/><feGaussianBlur in="SourceGraphic" stdDeviation="9" result="g2"/><feMerge><feMergeNode in="g2"/><feMergeNode in="g2"/><feMergeNode in="g1"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="neonGlowB" x="-10%" y="-400%" width="120%" height="900%"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="g1"/><feGaussianBlur in="SourceGraphic" stdDeviation="8" result="g2"/><feMerge><feMergeNode in="g2"/><feMergeNode in="g1"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
 // With several scales on, the all-shapes boxes are drawn for one scale only, so the neck stays readable
 function posBoxMode(){return ['major','minor','pent','blues'].find(m=>scaleModes.has(m))||null;}
 function setScaleHL(p){scaleHL=p;renderNeck();}
@@ -1680,12 +1758,12 @@ function buildMultiScaleSVG(root){
   if(scaleModes.has('blues')) SCALE_INTERVALS.blues.forEach(i=>{bluesChrMap[(r+i)%12]=SCALE_DEGREE_LABELS.blues[i];});
   if(scaleModes.has('major')) SCALE_INTERVALS.major.forEach(i=>{majChrMap  [(r+i)%12]=SCALE_DEGREE_LABELS.major[i];});
   if(scaleModes.has('minor')) SCALE_INTERVALS.minor.forEach(i=>{minorChrMap[(r+i)%12]=SCALE_DEGREE_LABELS.minor[i];});
-  let s=buildNeckBase();
+  let s=buildNeckBase().replace('<rect width="'+W+'"', NEON_DEFS+'<rect width="'+W+'"');
   const boxMode=posBoxMode(),allBoxes=boxMode&&posInfo[boxMode]&&posInfo[boxMode].all;
   if(allBoxes){
     const LANE_H=24,extra=3*LANE_H+14,H2=H+extra;
     s=s.replace(`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"`,`<svg width="${W}" height="${H2}" viewBox="0 0 ${W} ${H2}"`);
-    s=s.replace(`<rect width="${W}" height="${H}" fill="#0e0d0b" rx="6"/>`,`<rect width="${W}" height="${H2}" fill="#0e0d0b" rx="6"/><defs><filter id="neonGlow" x="-15%" y="-25%" width="130%" height="150%"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="g1"/><feGaussianBlur in="SourceGraphic" stdDeviation="9" result="g2"/><feMerge><feMergeNode in="g2"/><feMergeNode in="g2"/><feMergeNode in="g1"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="neonGlowB" x="-10%" y="-400%" width="120%" height="900%"><feGaussianBlur in="SourceGraphic" stdDeviation="3" result="g1"/><feGaussianBlur in="SourceGraphic" stdDeviation="8" result="g2"/><feMerge><feMergeNode in="g2"/><feMergeNode in="g1"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`);
+    s=s.replace(`<rect width="${W}" height="${H}" fill="#0e0d0b" rx="6"/>`,`<rect width="${W}" height="${H2}" fill="#0e0d0b" rx="6"/>`);
     const bot=PAD_T+(STR_COUNT-1)*STR_H+30;
     allBoxes.forEach(b=>{
       const col=POS_SHAPE_COLORS[b.pos-1],lane=POS_SHAPE_LANES[b.pos-1],ins=lane*7;
@@ -1717,9 +1795,25 @@ function buildMultiScaleSVG(root){
   }
   Object.keys(posInfo).forEach(m=>{
     const pi=posInfo[m];if(pi.full&&!pi.hl)return;
-    const x1=pi.lo===0?PAD_L-34:fretLineX(pi.lo-1)+2,x2=fretLineX(pi.hi)-2;
-    s+=`<rect x="${x1}" y="${PAD_T-24}" width="${x2-x1}" height="${(STR_COUNT-1)*STR_H+48}" rx="6" fill="${POS_MODE_COLORS[m]}" fill-opacity="0.07" stroke="${POS_MODE_COLORS[m]}" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="6 4"/>`;
+    // neon tube around the one shape being viewed: the shape's own color with one scale on,
+    // each scale's own color when several are on so they can be told apart
+    const pos=pi.full?scaleHL:scalePos,pts=[...(pi.hl||pi.dots)].map(d=>d.split('_').map(Number));
+    if(!pts.length)return;
+    const multi=Object.keys(posInfo).length>1,idx=Object.keys(posInfo).indexOf(m);
+    const col=multi?POS_MODE_NEON[m]:POS_SHAPE_COLORS[pos-1],core=multi?'#f4fbff':POS_SHAPE_CORES[pos-1];
+    const d=posOutlinePath(pts,23+idx*5);
+    s+=`<path d="${d}" fill="${col}" fill-opacity="0.04" stroke="none"/>`;
+    s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="3.5" stroke-linejoin="round" filter="url(#neonGlow)"/>`;
+    s+=`<path d="${d}" fill="none" stroke="${core}" stroke-width="1.3" stroke-linejoin="round"/>`;
   });
+  if(!allBoxes&&Object.values(posInfo).some(pi=>!pi.full||pi.hl)){
+    DOT_FRETS.forEach(df=>{
+      if(df>FRETS)return;
+      const x=fretLineX(df)-FRET_W/2;
+      s+=`<rect x="${x-12}" y="${PAD_T-33}" width="24" height="17" rx="3" fill="#0e0d0b"/>`;
+      s+=`<text x="${x}" y="${PAD_T-20}" text-anchor="middle" font-family="Courier New,monospace" font-size="12" fill="#8a8478">${df}</text>`;
+    });
+  }
   for(let si=0;si<STR_COUNT;si++){
     for(let f=0;f<=FRETS;f++){
       const chrIdx=(STRINGS[si].open+f)%12;
