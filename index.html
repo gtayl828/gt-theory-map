@@ -4217,7 +4217,7 @@ function renderCP() {
     <div class="cb-header" style="border-bottom-color:#3fd2ff;">
       <div>
         <div class="cb-title" style="color:#9be8ff;">SCALE RUNS</div>
-        <div class="cb-subtitle">Play a scale through one shape, or up and down the whole neck &middot; finished runs are saved</div>
+        <div class="cb-subtitle">Play a scale through one shape, two shapes, or the whole neck &middot; finished runs are saved</div>
       </div>
       <button class="cb-close" onclick="closeSR()">&#10005; CLOSE</button>
     </div>
@@ -4226,7 +4226,7 @@ function renderCP() {
         <div class="sr-row"><span class="sr-lbl">Scale</span><div class="sr-btns" id="srScaleBtns"></div></div>
         <div class="sr-row"><span class="sr-lbl">Key</span><div class="sr-btns" id="srKeyBtns"></div></div>
         <div class="sr-row"><span class="sr-lbl">Run</span><div class="sr-btns" id="srRunBtns"></div></div>
-        <div class="sr-row" id="srShapeRow"><span class="sr-lbl">Shape</span><div class="sr-btns" id="srShapeBtns"></div><span class="sr-sep"></span><div class="sr-btns" id="srRangeBtns"></div></div>
+        <div class="sr-row" id="srShapeRow"><span class="sr-lbl" id="srShapeLbl">Shape</span><div class="sr-btns" id="srShapeBtns"></div><span class="sr-sep"></span><div class="sr-btns" id="srRangeBtns"></div></div>
       </div>
       <div class="sr-now" id="srNow"></div>
       <div class="cb-neck-wrap sr-neck" id="srNeck"></div>
@@ -4251,9 +4251,9 @@ const SR_STORE='gtScaleRuns',SR_SET='gtScaleRunsSettings';
 const SR_SCALES=[['major','Major'],['minor','Minor'],['pent','Minor Pentatonic'],['blues','Blues']];
 const SR_DEG={0:'1',1:'b2',2:'2',3:'b3',4:'3',5:'4',6:'b5',7:'5',8:'b6',9:'6',10:'b7',11:'7'};
 const SR_CAGED=[3,4,5,1,2]; // C A G E D as position numbers
-let sr={scale:'major',key:0,run:'neck',shape:3,range:'full',tempo:60,click:true,sound:true,loop:false,label:'deg'};
+let sr={scale:'major',key:0,run:'neck',shape:3,shape2:4,range:'full',tempo:60,click:true,sound:true,loop:false,label:'deg',next:true};
 try{const v=JSON.parse(localStorage.getItem(SR_SET)||'null');if(v)Object.assign(sr,v);}catch(e){}
-let srSeq=[],srRoute=[],srStep=0,srPlaying=false,srTimer=null,srLog=[];
+let srLoopFrom=0,srViewLeg=null,srSeq=[],srRoute=[],srStep=0,srPlaying=false,srTimer=null,srLog=[];
 try{srLog=JSON.parse(localStorage.getItem(SR_STORE)||'[]')||[];}catch(e){srLog=[];}
 function srSaveSet(){try{localStorage.setItem(SR_SET,JSON.stringify(sr));}catch(e){}}
 function srSaveLog(){try{localStorage.setItem(SR_STORE,JSON.stringify(srLog.slice(-1000)));}catch(e){}}
@@ -4282,27 +4282,36 @@ function srAscend(pts){
   return out;
 }
 function srBuild(){
-  srRoute=[];srSeq=[];srStep=0;
-  const tag=(n,leg,dir)=>({si:n.si,f:n.f,leg,dir});
-  if(sr.run==='shape'){
-    const oc=srOccurrences(sr.shape),o=oc.full[0]||oc.part[0];
-    srRoute=[o];
+  srRoute=[];srSeq=[];srStep=0;srViewLeg=null;srLoopFrom=0;
+  // one shape up and back down: starts and ends on its lowest note (low E side)
+  const upDown=(o,leg,extra)=>{
     let up=srAscend(o.pts);
-    if(sr.range==='root'){
+    if(sr.run==='shape'&&sr.range==='root'){
       const ri=up.map((n,i)=>srPc(n)===sr.key?i:-1).filter(i=>i>=0);
       if(ri.length>=2)up=up.slice(ri[0],ri[ri.length-1]+1);
     }
-    srSeq=up.map(n=>tag(n,0,'up')).concat(up.slice(0,-1).reverse().map(n=>tag(n,0,'down')));
+    return up.map(n=>Object.assign({si:n.si,f:n.f,leg,dir:'up'},extra))
+      .concat(up.slice(0,-1).reverse().map(n=>Object.assign({si:n.si,f:n.f,leg,dir:'down'},extra)));
+  };
+  const push=notes=>notes.forEach(n=>{const l=srSeq[srSeq.length-1];if(l&&l.si===n.si&&l.f===n.f)return;srSeq.push(n);});
+  if(sr.run==='shape'){
+    const oc=srOccurrences(sr.shape);srRoute=[oc.full[0]||oc.part[0]];
+    push(upDown(srRoute[0],0,{}));
+  } else if(sr.run==='pair'){
+    // place the two shapes as close together on the neck as they go
+    const A=srOccurrences(sr.shape),B=srOccurrences(sr.shape2);
+    const la=A.full.length?A.full:A.part.slice(0,1),lb=B.full.length?B.full:B.part.slice(0,1);
+    let best=null;la.forEach(a=>lb.forEach(b=>{const d=Math.abs((a.lo+a.hi)-(b.lo+b.hi));if(!best||d<best.d)best={a,b,d};}));
+    srRoute=[best.a,best.b];
+    push(upDown(srRoute[0],0,{}));
+    srLoopFrom=srSeq.length;
+    push(upDown(srRoute[1],1,{}));
+    push(upDown(srRoute[0],0,{ret:true}));
   } else {
     for(let p=1;p<=5;p++)srRoute.push(...srOccurrences(p).full);
     srRoute.sort((a,b)=>a.lo-b.lo||a.hi-b.hi);
-    const upPath=[];
-    srRoute.forEach((o,i)=>{
-      let notes=srAscend(o.pts);if(i%2)notes=notes.reverse();
-      notes.forEach(n=>{const l=upPath[upPath.length-1];if(l&&l.si===n.si&&l.f===n.f){l.leg=i;return;}upPath.push(tag(n,i,i%2?'down':'up'));});
-    });
-    const back=upPath.slice(0,-1).reverse().map(n=>Object.assign({},n,{dir:n.dir==='up'?'down':'up',ret:true}));
-    srSeq=upPath.concat(back);
+    srRoute.forEach((o,i)=>push(upDown(o,i,{})));
+    for(let i=srRoute.length-2;i>=0;i--)push(upDown(srRoute[i],i,{ret:true}));
   }
 }
 
@@ -4311,27 +4320,39 @@ function srBtn(label,active,on,extra){return `<button class="pos-btn${active?' a
 function renderSRSetup(){
   document.getElementById('srScaleBtns').innerHTML=SR_SCALES.map(([k,n])=>srBtn(n,sr.scale===k,`srSet('scale','${k}')`)).join('');
   document.getElementById('srKeyBtns').innerHTML=CHR.map((n,i)=>srBtn(n,sr.key===i,`srSet('key',${i})`)).join('');
-  document.getElementById('srRunBtns').innerHTML=srBtn('WHOLE NECK',sr.run==='neck',`srSet('run','neck')`)+srBtn('ONE SHAPE',sr.run==='shape',`srSet('run','shape')`);
-  document.getElementById('srShapeRow').style.display=sr.run==='shape'?'flex':'none';
-  document.getElementById('srShapeBtns').innerHTML=SR_CAGED.map(p=>srBtn(`<span style="color:${POS_SHAPE_COLORS[p-1]}">${POS_SHAPES[p-1]}</span>`,sr.shape===p,`srSet('shape',${p})`)).join('');
-  document.getElementById('srRangeBtns').innerHTML=srBtn('ROOT TO ROOT',sr.range==='root',`srSet('range','root')`)+srBtn('FULL SHAPE',sr.range==='full',`srSet('range','full')`);
+  document.getElementById('srRunBtns').innerHTML=srBtn('WHOLE NECK',sr.run==='neck',`srSet('run','neck')`)+srBtn('ONE SHAPE',sr.run==='shape',`srSet('run','shape')`)+srBtn('TWO SHAPES',sr.run==='pair',`srSet('run','pair')`);
+  const shapeBtns=(key)=>SR_CAGED.map(p=>srBtn(`<span style="color:${POS_SHAPE_COLORS[p-1]}">${POS_SHAPES[p-1]}</span>`,sr[key]===p,`srSet('${key}',${p})`)).join('');
+  document.getElementById('srShapeRow').style.display=sr.run==='neck'?'none':'flex';
+  document.getElementById('srShapeLbl').textContent=sr.run==='pair'?'From':'Shape';
+  document.getElementById('srShapeBtns').innerHTML=shapeBtns('shape');
+  document.getElementById('srRangeBtns').innerHTML=sr.run==='pair'
+    ?`<span class="sr-lbl" style="min-width:0;align-self:center">Into</span>`+shapeBtns('shape2')
+    :srBtn('ROOT TO ROOT',sr.range==='root',`srSet('range','root')`)+srBtn('FULL SHAPE',sr.range==='full',`srSet('range','full')`);
   document.getElementById('srTempo').value=sr.tempo;document.getElementById('srBpm').textContent=sr.tempo+' BPM';
   const tg=(k,l)=>srBtn(l,sr[k],`srFlip('${k}')`);
-  document.getElementById('srToggles').innerHTML=tg('click','CLICK')+tg('sound','NOTE SOUND')+tg('loop','LOOP')+
+  document.getElementById('srToggles').innerHTML=tg('click','CLICK')+tg('sound','NOTE SOUND')+tg('next','SHOW NEXT NOTE')+tg('loop','LOOP')+
     srBtn(sr.label==='deg'?'SHOW: DEGREES':'SHOW: NOTES',true,`srFlipLabel()`);
 }
-function srSet(k,v){srStop();sr[k]=v;srSaveSet();srBuild();document.getElementById('srMsg').textContent='';renderSRSetup();srRender();}
-function srFlip(k){sr[k]=!sr[k];srSaveSet();renderSRSetup();}
+function srSet(k,v){srStop();sr[k]=v;
+  if(sr.shape===sr.shape2){const i=SR_CAGED.indexOf(sr.shape);if(k==='shape2')sr.shape=SR_CAGED[(i+4)%5];else sr.shape2=SR_CAGED[(i+1)%5];}srSaveSet();srBuild();document.getElementById('srMsg').textContent='';renderSRSetup();srRender();}
+function srFlip(k){sr[k]=!sr[k];srSaveSet();renderSRSetup();if(k==='next')srRender();}
 function srFlipLabel(){sr.label=sr.label==='deg'?'note':'deg';srSaveSet();renderSRSetup();srRender();}
 function srSetTempo(v){sr.tempo=Number(v);srSaveSet();document.getElementById('srBpm').textContent=sr.tempo+' BPM';}
 
 // ── neck ──
 function srRender(){
   if(!srSeq.length)return;
-  const cur=srSeq[srStep],nxt=srSeq[srStep+1],leg=srRoute[cur.leg],col=POS_SHAPE_COLORS[leg.pos-1];
+  const cur=srSeq[srStep],nxt=sr.next?srSeq[srStep+1]:null,leg=srRoute[cur.leg],col=POS_SHAPE_COLORS[leg.pos-1];
   let s=buildNeckBase().replace('<rect width="'+W+'"',NEON_DEFS+'<rect width="'+W+'"');
+  const pair=sr.run==='pair';
   srRoute.forEach((o,i)=>{if(i===cur.leg)return;
-    s+=`<path d="${posOutlinePath(o.pts.map(n=>[n.si,n.f]),23)}" fill="none" stroke="${POS_SHAPE_COLORS[o.pos-1]}" stroke-width="1.5" stroke-opacity="0.25" stroke-linejoin="round"/>`;});
+    s+=`<path d="${posOutlinePath(o.pts.map(n=>[n.si,n.f]),pair?27:23)}" fill="none" stroke="${POS_SHAPE_COLORS[o.pos-1]}" stroke-width="${pair?2:1.5}" stroke-opacity="${pair?0.55:0.25}" stroke-linejoin="round"/>`;});
+  // the other shape's notes, dimmed, so you can see where you are heading
+  if(pair){const other=srRoute[1-cur.leg];other.pts.forEach(n=>{
+    if(leg.pts.some(q=>q.si===n.si&&q.f===n.f))return;
+    const x=n.f===0?PAD_L-14:fretSlotX(n.f),y=strY(n.si),root=srPc(n)===sr.key;
+    s+=`<circle cx="${x}" cy="${y}" r="15" fill="#140e0a" stroke="${root?'#ffd23f':'#5a4e3e'}" stroke-width="1.5" opacity="0.5"/>`;
+    s+=`<text x="${x}" y="${y+4}" text-anchor="middle" font-family="Courier New,monospace" font-size="10" font-weight="700" fill="${root?'#ffd23f':'#8a7c66'}" opacity="0.5">${sr.label==='deg'?SR_DEG[(srPc(n)-sr.key+12)%12]:CHR[srPc(n)]}</text>`;});}
   const d=posOutlinePath(leg.pts.map(n=>[n.si,n.f]),23);
   s+=`<path d="${d}" fill="${col}" fill-opacity="0.05" stroke="none"/>`;
   s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="3.5" stroke-linejoin="round" filter="url(#neonGlow)"/>`;
@@ -4359,12 +4380,19 @@ function srRender(){
   const z=window.innerWidth<760?0.58:1;
   if(z<1)s=s.replace(`<svg width="${W}" height="${H}"`,`<svg width="${Math.round(W*z)}" height="${Math.round(H*z)}"`);
   const wrap=document.getElementById('srNeck');wrap.innerHTML=s;
-  if(wrap.scrollWidth>wrap.clientWidth){wrap.scrollTo({left:Math.max(0,X(cur)*(wrap.scrollWidth/W)-wrap.clientWidth/2),behavior:srPlaying?'smooth':'auto'});}
+  // Hold the neck still: only move it when you cross into a new shape, then center that whole shape
+  const viewKey=pair?'pair':cur.leg;
+  if(wrap.scrollWidth>wrap.clientWidth&&srViewLeg!==viewKey){
+    const k=wrap.scrollWidth/W,xs=(pair?srRoute[0].pts.concat(srRoute[1].pts):leg.pts).map(X),mid=(Math.min(...xs)+Math.max(...xs))/2*k;
+    wrap.scrollTo({left:Math.max(0,mid-wrap.clientWidth/2),behavior:srViewLeg===null?'auto':'smooth'});
+  }
+  srViewLeg=viewKey;
   const legN=srRoute.length,unit=srUnit(),name=POS_SHAPES[leg.pos-1];
   document.getElementById('srNow').innerHTML=
     `<div class="sr-shape" style="color:${col}">${name} SHAPE</div>`+
     `<div class="sr-detail">${CHR[sr.key]} ${srScaleName()} &middot; ${unit} ${leg.pos} &middot; Frets ${leg.lo}&ndash;${leg.hi}`+
     (sr.run==='neck'?` &middot; Shape ${cur.leg+1} of ${legN} &middot; ${cur.ret?'coming back down the neck':'heading up the neck'}`:'')+
+    (sr.run==='pair'?` &middot; ${POS_SHAPES[sr.shape-1]} into ${POS_SHAPES[sr.shape2-1]} and back`+(cur.leg===1?` &middot; next: back into ${POS_SHAPES[sr.shape-1]}`:cur.ret?'':` &middot; next: into ${POS_SHAPES[sr.shape2-1]}`):'')+
     ` &middot; playing ${cur.dir==='up'?'up (low to high)':'down (high to low)'}</div>`+
     `<div class="sr-count">Note ${srStep+1} of ${srSeq.length}</div>`;
 }
@@ -4383,7 +4411,7 @@ function srToggle(){
       if(!srPlaying)return;
       if(srStep>=srSeq.length-1){
         srLogRun(false);
-        if(sr.loop){srStep=0;}else{srStop();srMessage('Run complete and saved. Nice work.');return;}
+        if(sr.loop){srStep=srLoopFrom;}else{srStop();srMessage('Run complete and saved. Nice work.');return;}
       } else srStep++;
       tick();
     },60000/sr.tempo);
@@ -4392,14 +4420,14 @@ function srToggle(){
 }
 function srStop(){srPlaying=false;if(srTimer){clearTimeout(srTimer);srTimer=null;}const b=document.getElementById('srPlayBtn');if(b)b.textContent='PLAY';}
 function srMove(d){srStop();srStep=Math.max(0,Math.min(srSeq.length-1,srStep+d));srRender();srSoundNote();}
-function srRestart(){srStop();srStep=0;srRender();}
+function srRestart(){srStop();srStep=0;srViewLeg=null;srRender();}
 function srMessage(t){document.getElementById('srMsg').textContent=t;}
 
 // ── saving runs ──
 function srToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-function srRunName(e){return e.run==='neck'?'Whole neck':POS_SHAPES[e.shape-1]+' shape'+(e.range==='root'?' (root to root)':'');}
+function srRunName(e){return e.run==='neck'?'Whole neck':e.run==='pair'?POS_SHAPES[e.shape-1]+' into '+POS_SHAPES[e.shape2-1]:POS_SHAPES[e.shape-1]+' shape'+(e.range==='root'?' (root to root)':'');}
 function srLogRun(manual){
-  srLog.push({t:Date.now(),day:srToday(),scale:sr.scale,key:sr.key,run:sr.run,shape:sr.run==='shape'?sr.shape:null,range:sr.run==='shape'?sr.range:'full',bpm:manual?0:sr.tempo});
+  srLog.push({t:Date.now(),day:srToday(),scale:sr.scale,key:sr.key,run:sr.run,shape:sr.run!=='neck'?sr.shape:null,shape2:sr.run==='pair'?sr.shape2:null,range:sr.run==='shape'?sr.range:'full',bpm:manual?0:sr.tempo});
   srSaveLog();renderSRHist();srUpdateHdr();
 }
 function srMarkDone(){srStop();srLogRun(true);srMessage('Run saved (played at your own pace).');}
