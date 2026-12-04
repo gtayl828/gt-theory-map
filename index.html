@@ -885,6 +885,38 @@ h1{color:var(--neon-white);animation:neonOn 1.6s ease-out 1;
 .tr-header,.cb-header,.cp-header{background:rgba(10,6,4,0.55)!important;}
 .tr-title,.cb-title,.cp-title{text-shadow:0 0 6px currentColor,0 0 16px currentColor;}
 .cb-neck-wrap{background:#0b0705!important;}
+
+/* ── Scale Runs ── */
+.sr-modal{max-width:1500px;}
+.sr-body{display:flex;flex-direction:column;gap:14px;padding:16px 20px 22px;}
+.sr-setup{display:flex;flex-direction:column;gap:8px;}
+.sr-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.sr-lbl{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim);min-width:64px;}
+.sr-btns{display:flex;gap:5px;flex-wrap:wrap;}
+.sr-btns .pos-btn{font-size:13px;padding:6px 12px;}
+.sr-sep{width:1px;height:24px;background:var(--border2);margin:0 6px;}
+.sr-now{display:flex;flex-direction:column;gap:3px;padding:10px 16px;border-left:3px solid var(--neon-blue);background:rgba(10,6,4,0.45);border-radius:4px;}
+.sr-shape{font-family:var(--display-font);font-size:40px;letter-spacing:4px;line-height:1;text-shadow:0 0 8px currentColor,0 0 20px currentColor;}
+.sr-detail{font-size:14px;letter-spacing:1px;color:var(--text);}
+.sr-count{font-family:var(--mono-font);font-size:13px;color:var(--text-dim);}
+.sr-neck{border-radius:8px;}
+.sr-player{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.sr-player .pos-btn{font-size:14px;padding:8px 16px;}
+.sr-play{min-width:96px;color:var(--neon-yellow)!important;border-color:var(--neon-yellow)!important;}
+.sr-tempo{display:flex;align-items:center;gap:8px;margin:0 6px;}
+.sr-tempo input{width:160px;accent-color:#ffd23f;}
+.sr-bpm{font-family:var(--mono-font);font-size:14px;font-weight:700;color:var(--neon-yellow);min-width:70px;}
+.sr-done{margin-left:auto;}
+.sr-msg{min-height:18px;font-size:15px;color:#80e8a0;text-shadow:0 0 6px rgba(128,232,160,.6);}
+.sr-hist{display:grid;grid-template-columns:1fr 1.4fr;gap:20px;padding-top:12px;border-top:1px dashed var(--border2);}
+.sr-h-col{display:flex;flex-direction:column;gap:5px;}
+.sr-h-title{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--text-dim);margin-top:6px;}
+.sr-today{font-family:var(--display-font);font-size:28px;letter-spacing:2px;color:#9be8ff;text-shadow:0 0 8px #3fd2ff;}
+.sr-h-row{display:flex;gap:14px;font-size:14px;color:var(--text);}
+.sr-h-row span:first-child{min-width:70px;color:var(--text-dim);}
+.sr-best{color:var(--neon-yellow);font-family:var(--mono-font);font-weight:700;}
+.sr-h-empty{font-size:13px;color:var(--text-faint);}
+@media (max-width:760px){.sr-hist{grid-template-columns:1fr;}.sr-done{margin-left:0;}.sr-shape{font-size:30px;}}
 </style>
 </head>
 <body>
@@ -894,14 +926,14 @@ h1{color:var(--neon-white);animation:neonOn 1.6s ease-out 1;
   <div class="header-text">
     <h1>Greg's Guitar Theory Map</h1>
     <span class="header-sub">Triad Visualizer · Circle of Fifths · Full Neck · All Positions</span>
-    <button class="dt-hdr-btn" onclick="openDT()">DAILY TRAINING<span class="dt-hdr-status" id="dtHdrStatus"></span></button>
+    <button class="dt-hdr-btn" onclick="openSR()">SCALE RUNS<span class="dt-hdr-status" id="srHdrStatus"></span></button>
   </div>
   <div class="bar-sign" aria-hidden="true"><span class="bs-lite">Lite</span><span class="bs-beer">BEER</span><span class="bs-line"></span></div>
   <div class="header-btns">
     <div class="tools-menu" id="toolsMenu">
       <button class="tools-btn" onclick="toggleTools(event)">TOOLS<span class="tools-caret">&#9662;</span></button>
       <div class="tools-drop">
-        <button onclick="closeTools();openDT()"><span class="tools-name" style="color:#80e8a0">Daily Training</span><span class="tools-desc">Today's exercises, with a follow-along neck</span></button>
+        <button onclick="closeTools();openSR()"><span class="tools-name" style="color:#80e8a0">Scale Runs</span><span class="tools-desc">Play a scale through one shape or the whole neck, with a lit-up neck</span></button>
         <button onclick="closeTools();openTR()"><span class="tools-name" style="color:#4ab8f0">Key Theory Reference</span><span class="tools-desc">Scales, intervals and chords for any key</span></button>
         <button onclick="closeTools();openCB()"><span class="tools-name" style="color:#60d880">Chord Builder</span><span class="tools-desc">Place notes and name the chord</span></button>
         <button onclick="closeTools();openCP()"><span class="tools-name" style="color:#7090d8">Chord Progressions</span><span class="tools-desc">90 progressions in every key</span></button>
@@ -1735,7 +1767,7 @@ function updatePosUI(posInfo){
 document.addEventListener('keydown',e=>{
   if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
   const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'))return;
-  if(['ksOverlay','cbOverlay','cpOverlay','trOverlay','moOverlay','dtOverlay'].some(id=>{const el=document.getElementById(id);return el&&el.classList.contains('open');}))return;
+  if(['ksOverlay','cbOverlay','cpOverlay','trOverlay','moOverlay','dtOverlay','srOverlay'].some(id=>{const el=document.getElementById(id);return el&&el.classList.contains('open');}))return;
   const wrap=document.getElementById('posWrap');
   if(!wrap||wrap.style.display==='none')return;
   e.preventDefault();stepScalePos(e.key==='ArrowRight'?1:-1);
@@ -4177,6 +4209,225 @@ function renderCP() {
 
   body.innerHTML = html;
 }
+</script>
+
+<!-- SCALE RUNS: one shape, or the whole neck up one shape and down the next -->
+<div class="cb-overlay" id="srOverlay" onclick="if(event.target===this)closeSR()">
+  <div class="cb-modal sr-modal">
+    <div class="cb-header" style="border-bottom-color:#3fd2ff;">
+      <div>
+        <div class="cb-title" style="color:#9be8ff;">SCALE RUNS</div>
+        <div class="cb-subtitle">Play a scale through one shape, or up and down the whole neck &middot; finished runs are saved</div>
+      </div>
+      <button class="cb-close" onclick="closeSR()">&#10005; CLOSE</button>
+    </div>
+    <div class="sr-body">
+      <div class="sr-setup">
+        <div class="sr-row"><span class="sr-lbl">Scale</span><div class="sr-btns" id="srScaleBtns"></div></div>
+        <div class="sr-row"><span class="sr-lbl">Key</span><div class="sr-btns" id="srKeyBtns"></div></div>
+        <div class="sr-row"><span class="sr-lbl">Run</span><div class="sr-btns" id="srRunBtns"></div></div>
+        <div class="sr-row" id="srShapeRow"><span class="sr-lbl">Shape</span><div class="sr-btns" id="srShapeBtns"></div><span class="sr-sep"></span><div class="sr-btns" id="srRangeBtns"></div></div>
+      </div>
+      <div class="sr-now" id="srNow"></div>
+      <div class="cb-neck-wrap sr-neck" id="srNeck"></div>
+      <div class="sr-player">
+        <button class="pos-btn sr-play" id="srPlayBtn" onclick="srToggle()">PLAY</button>
+        <button class="pos-btn" onclick="srMove(-1)">PREV</button>
+        <button class="pos-btn" onclick="srMove(1)">NEXT</button>
+        <button class="pos-btn" onclick="srRestart()">RESTART</button>
+        <div class="sr-tempo"><span class="sr-lbl">Tempo</span><input type="range" min="30" max="200" step="2" id="srTempo" oninput="srSetTempo(this.value)"><span class="sr-bpm" id="srBpm"></span></div>
+        <div class="sr-btns" id="srToggles"></div>
+        <button class="pos-btn sr-done" onclick="srMarkDone()">MARK RUN DONE</button>
+      </div>
+      <div class="sr-msg" id="srMsg"></div>
+      <div class="sr-hist" id="srHist"></div>
+    </div>
+  </div>
+</div>
+<script>
+// ════════════════ SCALE RUNS ════════════════
+// Replaces the Daily Training exercises (that code is still in the file, just not opened anymore).
+const SR_STORE='gtScaleRuns',SR_SET='gtScaleRunsSettings';
+const SR_SCALES=[['major','Major'],['minor','Minor'],['pent','Minor Pentatonic'],['blues','Blues']];
+const SR_DEG={0:'1',1:'b2',2:'2',3:'b3',4:'3',5:'4',6:'b5',7:'5',8:'b6',9:'6',10:'b7',11:'7'};
+const SR_CAGED=[3,4,5,1,2]; // C A G E D as position numbers
+let sr={scale:'major',key:0,run:'neck',shape:3,range:'full',tempo:60,click:true,sound:true,loop:false,label:'deg'};
+try{const v=JSON.parse(localStorage.getItem(SR_SET)||'null');if(v)Object.assign(sr,v);}catch(e){}
+let srSeq=[],srRoute=[],srStep=0,srPlaying=false,srTimer=null,srLog=[];
+try{srLog=JSON.parse(localStorage.getItem(SR_STORE)||'[]')||[];}catch(e){srLog=[];}
+function srSaveSet(){try{localStorage.setItem(SR_SET,JSON.stringify(sr));}catch(e){}}
+function srSaveLog(){try{localStorage.setItem(SR_STORE,JSON.stringify(srLog.slice(-1000)));}catch(e){}}
+const srPitch=n=>OPEN_ABS[n.si]+n.f;
+const srPc=n=>(STRINGS[n.si].open+n.f)%12;
+function srScaleName(){return SR_SCALES.find(x=>x[0]===sr.scale)[1];}
+function srUnit(){return (sr.scale==='pent'||sr.scale==='blues')?'Box':'Position';}
+
+// every placement of one shape that fits on the neck (fallback: the one that fits best)
+function srOccurrences(pos){
+  const pp=posDotsFor(sr.scale,sr.key,pos),base=[...pp.dots].map(d=>d.split('_').map(Number));
+  const full=[],part=[];
+  [-12,0,12,24].forEach(k=>{
+    const pts=base.map(([si,f])=>({si,f:f+k})),inn=pts.filter(n=>n.f>=0&&n.f<=FRETS);
+    if(!inn.length)return;
+    const o={pos,pts:inn,lo:Math.min(...inn.map(n=>n.f)),hi:Math.max(...inn.map(n=>n.f))};
+    (inn.length===pts.length?full:part).push(o);
+  });
+  full.sort((a,b)=>a.lo-b.lo);part.sort((a,b)=>b.pts.length-a.pts.length);
+  return {full,part};
+}
+// low to high, string by string, never repeating a pitch
+function srAscend(pts){
+  const s=pts.slice().sort((a,b)=>a.si-b.si||a.f-b.f),out=[];
+  s.forEach(n=>{if(!out.length||srPitch(n)>srPitch(out[out.length-1]))out.push(n);});
+  return out;
+}
+function srBuild(){
+  srRoute=[];srSeq=[];srStep=0;
+  const tag=(n,leg,dir)=>({si:n.si,f:n.f,leg,dir});
+  if(sr.run==='shape'){
+    const oc=srOccurrences(sr.shape),o=oc.full[0]||oc.part[0];
+    srRoute=[o];
+    let up=srAscend(o.pts);
+    if(sr.range==='root'){
+      const ri=up.map((n,i)=>srPc(n)===sr.key?i:-1).filter(i=>i>=0);
+      if(ri.length>=2)up=up.slice(ri[0],ri[ri.length-1]+1);
+    }
+    srSeq=up.map(n=>tag(n,0,'up')).concat(up.slice(0,-1).reverse().map(n=>tag(n,0,'down')));
+  } else {
+    for(let p=1;p<=5;p++)srRoute.push(...srOccurrences(p).full);
+    srRoute.sort((a,b)=>a.lo-b.lo||a.hi-b.hi);
+    const upPath=[];
+    srRoute.forEach((o,i)=>{
+      let notes=srAscend(o.pts);if(i%2)notes=notes.reverse();
+      notes.forEach(n=>{const l=upPath[upPath.length-1];if(l&&l.si===n.si&&l.f===n.f){l.leg=i;return;}upPath.push(tag(n,i,i%2?'down':'up'));});
+    });
+    const back=upPath.slice(0,-1).reverse().map(n=>Object.assign({},n,{dir:n.dir==='up'?'down':'up',ret:true}));
+    srSeq=upPath.concat(back);
+  }
+}
+
+// ── setup UI ──
+function srBtn(label,active,on,extra){return `<button class="pos-btn${active?' active':''}" onclick="${on}"${extra||''}>${label}</button>`;}
+function renderSRSetup(){
+  document.getElementById('srScaleBtns').innerHTML=SR_SCALES.map(([k,n])=>srBtn(n,sr.scale===k,`srSet('scale','${k}')`)).join('');
+  document.getElementById('srKeyBtns').innerHTML=CHR.map((n,i)=>srBtn(n,sr.key===i,`srSet('key',${i})`)).join('');
+  document.getElementById('srRunBtns').innerHTML=srBtn('WHOLE NECK',sr.run==='neck',`srSet('run','neck')`)+srBtn('ONE SHAPE',sr.run==='shape',`srSet('run','shape')`);
+  document.getElementById('srShapeRow').style.display=sr.run==='shape'?'flex':'none';
+  document.getElementById('srShapeBtns').innerHTML=SR_CAGED.map(p=>srBtn(`<span style="color:${POS_SHAPE_COLORS[p-1]}">${POS_SHAPES[p-1]}</span>`,sr.shape===p,`srSet('shape',${p})`)).join('');
+  document.getElementById('srRangeBtns').innerHTML=srBtn('ROOT TO ROOT',sr.range==='root',`srSet('range','root')`)+srBtn('FULL SHAPE',sr.range==='full',`srSet('range','full')`);
+  document.getElementById('srTempo').value=sr.tempo;document.getElementById('srBpm').textContent=sr.tempo+' BPM';
+  const tg=(k,l)=>srBtn(l,sr[k],`srFlip('${k}')`);
+  document.getElementById('srToggles').innerHTML=tg('click','CLICK')+tg('sound','NOTE SOUND')+tg('loop','LOOP')+
+    srBtn(sr.label==='deg'?'SHOW: DEGREES':'SHOW: NOTES',true,`srFlipLabel()`);
+}
+function srSet(k,v){srStop();sr[k]=v;srSaveSet();srBuild();document.getElementById('srMsg').textContent='';renderSRSetup();srRender();}
+function srFlip(k){sr[k]=!sr[k];srSaveSet();renderSRSetup();}
+function srFlipLabel(){sr.label=sr.label==='deg'?'note':'deg';srSaveSet();renderSRSetup();srRender();}
+function srSetTempo(v){sr.tempo=Number(v);srSaveSet();document.getElementById('srBpm').textContent=sr.tempo+' BPM';}
+
+// ── neck ──
+function srRender(){
+  if(!srSeq.length)return;
+  const cur=srSeq[srStep],nxt=srSeq[srStep+1],leg=srRoute[cur.leg],col=POS_SHAPE_COLORS[leg.pos-1];
+  let s=buildNeckBase().replace('<rect width="'+W+'"',NEON_DEFS+'<rect width="'+W+'"');
+  srRoute.forEach((o,i)=>{if(i===cur.leg)return;
+    s+=`<path d="${posOutlinePath(o.pts.map(n=>[n.si,n.f]),23)}" fill="none" stroke="${POS_SHAPE_COLORS[o.pos-1]}" stroke-width="1.5" stroke-opacity="0.25" stroke-linejoin="round"/>`;});
+  const d=posOutlinePath(leg.pts.map(n=>[n.si,n.f]),23);
+  s+=`<path d="${d}" fill="${col}" fill-opacity="0.05" stroke="none"/>`;
+  s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="3.5" stroke-linejoin="round" filter="url(#neonGlow)"/>`;
+  s+=`<path d="${d}" fill="none" stroke="${POS_SHAPE_CORES[leg.pos-1]}" stroke-width="1.3" stroke-linejoin="round"/>`;
+  DOT_FRETS.forEach(df=>{if(df>FRETS)return;const x=fretLineX(df)-FRET_W/2;
+    s+=`<rect x="${x-12}" y="${PAD_T-33}" width="24" height="17" rx="3" fill="#0e0d0b"/><text x="${x}" y="${PAD_T-20}" text-anchor="middle" font-family="Courier New,monospace" font-size="12" fill="#8a8478">${df}</text>`;});
+  const lbl=n=>{const pc=srPc(n);return sr.label==='deg'?SR_DEG[(pc-sr.key+12)%12]:CHR[pc];};
+  const X=n=>n.f===0?PAD_L-14:fretSlotX(n.f);
+  // the notes of the shape you are in
+  leg.pts.forEach(n=>{
+    if(n.si===cur.si&&n.f===cur.f)return;
+    const isNext=nxt&&nxt.si===n.si&&nxt.f===n.f,root=srPc(n)===sr.key,x=X(n),y=strY(n.si);
+    s+=`<circle cx="${x}" cy="${y}" r="16" fill="#1a120c" stroke="${isNext?'#ffffff':root?'#ffd23f':'#6e604c'}" stroke-width="${isNext?3:root?2.5:1.5}" opacity="${isNext?1:0.8}"/>`;
+    s+=`<text x="${x}" y="${y+4}" text-anchor="middle" font-family="Courier New,monospace" font-size="11" font-weight="700" fill="${root?'#ffd23f':'#b8a88e'}" opacity="${isNext?1:0.8}">${lbl(n)}</text>`;
+  });
+  // next note when it sits in the next shape
+  if(nxt&&!leg.pts.some(n=>n.si===nxt.si&&n.f===nxt.f)){const x=X(nxt),y=strY(nxt.si);
+    s+=`<circle cx="${x}" cy="${y}" r="16" fill="#1a120c" stroke="#ffffff" stroke-width="3"/><text x="${x}" y="${y+4}" text-anchor="middle" font-family="Courier New,monospace" font-size="11" font-weight="700" fill="#ffffff">${lbl(nxt)}</text>`;}
+  // the note to play now
+  {const x=X(cur),y=strY(cur.si);
+    s+=`<circle cx="${x}" cy="${y}" r="23" fill="${col}" opacity="0.9" filter="url(#neonGlow)"/><circle cx="${x}" cy="${y}" r="20" fill="${col}" stroke="#ffffff" stroke-width="2.5"/>`;
+    s+=`<text x="${x}" y="${y+5}" text-anchor="middle" font-family="Courier New,monospace" font-size="14" font-weight="700" fill="#120c08">${lbl(cur)}</text>`;}
+  s+='</svg>';
+  // phones: shrink the neck so a whole shape fits on screen
+  const z=window.innerWidth<760?0.58:1;
+  if(z<1)s=s.replace(`<svg width="${W}" height="${H}"`,`<svg width="${Math.round(W*z)}" height="${Math.round(H*z)}"`);
+  const wrap=document.getElementById('srNeck');wrap.innerHTML=s;
+  if(wrap.scrollWidth>wrap.clientWidth){wrap.scrollTo({left:Math.max(0,X(cur)*(wrap.scrollWidth/W)-wrap.clientWidth/2),behavior:srPlaying?'smooth':'auto'});}
+  const legN=srRoute.length,unit=srUnit(),name=POS_SHAPES[leg.pos-1];
+  document.getElementById('srNow').innerHTML=
+    `<div class="sr-shape" style="color:${col}">${name} SHAPE</div>`+
+    `<div class="sr-detail">${CHR[sr.key]} ${srScaleName()} &middot; ${unit} ${leg.pos} &middot; Frets ${leg.lo}&ndash;${leg.hi}`+
+    (sr.run==='neck'?` &middot; Shape ${cur.leg+1} of ${legN} &middot; ${cur.ret?'coming back down the neck':'heading up the neck'}`:'')+
+    ` &middot; playing ${cur.dir==='up'?'up (low to high)':'down (high to low)'}</div>`+
+    `<div class="sr-count">Note ${srStep+1} of ${srSeq.length}</div>`;
+}
+
+// ── playback ──
+function srSoundNote(){if(!sr.sound)return;const n=srSeq[srStep];if(n)dtBeep(dtFreq(srPitch(n)),0.9,0.18,'triangle');}
+function srToggle(){
+  if(srPlaying){srStop();return;}
+  dtAudio();srPlaying=true;document.getElementById('srPlayBtn').textContent='PAUSE';document.getElementById('srMsg').textContent='';
+  if(srStep>=srSeq.length-1)srStep=0;
+  const tick=()=>{
+    const prev=srSeq[srStep-1],cur=srSeq[srStep];
+    if(sr.click)dtBeep(srStep===0||(prev&&prev.leg!==cur.leg)?1600:1100,0.03,0.12,'square');
+    srRender();srSoundNote();
+    srTimer=setTimeout(()=>{
+      if(!srPlaying)return;
+      if(srStep>=srSeq.length-1){
+        srLogRun(false);
+        if(sr.loop){srStep=0;}else{srStop();srMessage('Run complete and saved. Nice work.');return;}
+      } else srStep++;
+      tick();
+    },60000/sr.tempo);
+  };
+  tick();
+}
+function srStop(){srPlaying=false;if(srTimer){clearTimeout(srTimer);srTimer=null;}const b=document.getElementById('srPlayBtn');if(b)b.textContent='PLAY';}
+function srMove(d){srStop();srStep=Math.max(0,Math.min(srSeq.length-1,srStep+d));srRender();srSoundNote();}
+function srRestart(){srStop();srStep=0;srRender();}
+function srMessage(t){document.getElementById('srMsg').textContent=t;}
+
+// ── saving runs ──
+function srToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function srRunName(e){return e.run==='neck'?'Whole neck':POS_SHAPES[e.shape-1]+' shape'+(e.range==='root'?' (root to root)':'');}
+function srLogRun(manual){
+  srLog.push({t:Date.now(),day:srToday(),scale:sr.scale,key:sr.key,run:sr.run,shape:sr.run==='shape'?sr.shape:null,range:sr.run==='shape'?sr.range:'full',bpm:manual?0:sr.tempo});
+  srSaveLog();renderSRHist();srUpdateHdr();
+}
+function srMarkDone(){srStop();srLogRun(true);srMessage('Run saved (played at your own pace).');}
+function renderSRHist(){
+  const today=srLog.filter(e=>e.day===srToday()).length;
+  const best={};srLog.forEach(e=>{if(!e.bpm)return;const k=e.scale+'|'+srRunName(e);best[k]=Math.max(best[k]||0,e.bpm);});
+  const sc=k=>SR_SCALES.find(x=>x[0]===k)[1];
+  const recent=srLog.slice(-8).reverse().map(e=>{const d=new Date(e.t);
+    return `<div class="sr-h-row"><span>${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><span>${CHR[e.key]} ${sc(e.scale)}</span><span>${srRunName(e)}</span><span>${e.bpm?e.bpm+' BPM':'own pace'}</span></div>`;}).join('');
+  const bests=Object.keys(best).sort().map(k=>{const [s,r]=k.split('|');return `<div class="sr-h-row"><span>${sc(s)}</span><span>${r}</span><span class="sr-best">${best[k]} BPM</span></div>`;}).join('');
+  document.getElementById('srHist').innerHTML=
+    `<div class="sr-h-col"><div class="sr-h-title">Today</div><div class="sr-today">${today} run${today===1?'':'s'}</div><div class="sr-h-title">Fastest tempo</div>${bests||'<div class="sr-h-empty">Finish a run with Play to set one.</div>'}</div>`+
+    `<div class="sr-h-col"><div class="sr-h-title">Recent runs</div>${recent||'<div class="sr-h-empty">No runs yet.</div>'}</div>`;
+}
+function srUpdateHdr(){const el=document.getElementById('srHdrStatus');if(!el)return;const n=srLog.filter(e=>e.day===srToday()).length;
+  el.textContent=n?n+' run'+(n===1?'':'s')+' today':'No runs yet today';el.className='dt-hdr-status'+(n?' done':'');}
+
+function openSR(){srStop();srBuild();document.getElementById('srOverlay').classList.add('open');document.getElementById('srMsg').textContent='';renderSRSetup();srRender();renderSRHist();}
+function closeSR(){srStop();srUpdateHdr();document.getElementById('srOverlay').classList.remove('open');}
+document.addEventListener('keydown',e=>{
+  const ov=document.getElementById('srOverlay');if(!ov||!ov.classList.contains('open'))return;
+  const t=e.target;if(t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&t.type!=='range')))return;
+  if(e.key==='Escape'){closeSR();return;}
+  if(e.key===' '){e.preventDefault();srToggle();}
+  else if(e.key==='ArrowRight'){e.preventDefault();srMove(1);}
+  else if(e.key==='ArrowLeft'){e.preventDefault();srMove(-1);}
+});
+srUpdateHdr();
 </script>
 
 <script>setViewTab(viewTab,true);restoreCollapse();spUpdateUI();dtUpdateHdr();</script>
