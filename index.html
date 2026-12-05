@@ -1198,8 +1198,8 @@ const FLAT = {'C#':'D♭','D#':'E♭','F#':'G♭','G#':'A♭','A#':'B♭'};
 const dn = n => FLAT[n] ? `${n.replace('#','♯')}/${FLAT[n]}` : n;
 
 // ── NOTE SPELLING ENGINE ──────────────────────────────────────────────
-// Three modes, set in the Display tab: sharps (every black key a sharp),
-// flats (every black key a flat) and correct (named for the key you are in).
+// Three modes, set in the Display tab: sharps (every in-between note a sharp),
+// flats (every in-between note a flat) and correct (named for the key you are in).
 let spellMode='sharps';
 try{const v=localStorage.getItem('gtSpellMode');if(v==='sharps'||v==='flats'||v==='correct')spellMode=v;}catch(e){}
 const SP_LET='CDEFGAB',SP_NAT=[0,2,4,5,7,9,11],SP_MAJ=[0,2,4,5,7,9,11];
@@ -1485,8 +1485,8 @@ function noteName(chrIdx){
   return spSimple(chrIdx,spellMode);
 }
 const SP_HINTS={
-  sharps:'Every black key is named with a sharp. Easiest to read while learning.',
-  flats:'Every black key is named with a flat.',
+  sharps:'Every in-between note (the ones with no plain letter name) is named with a sharp: C#, D#, F#, G#, A#. Easiest to read while learning.',
+  flats:'Every in-between note (the ones with no plain letter name) is named with a flat: D\u266d, E\u266d, G\u266d, A\u266d, B\u266d.',
   correct:'Every note is named the way it is written in the key you are in, so each letter appears once. C minor shows E\u266d, A\u266d and B\u266d.'
 };
 function spUpdateUI(){
@@ -4293,7 +4293,41 @@ function srBuild(){
     return up.map(n=>Object.assign({si:n.si,f:n.f,leg,dir:'up'},extra))
       .concat(up.slice(0,-1).reverse().map(n=>Object.assign({si:n.si,f:n.f,leg,dir:'down'},extra)));
   };
-  const push=notes=>notes.forEach(n=>{const l=srSeq[srSeq.length-1];if(l&&l.si===n.si&&l.f===n.f)return;srSeq.push(n);});
+  const push=notes=>notes.forEach(n=>{const l=srSeq[srSeq.length-1];if(l&&srPitch(l)===srPitch(n))return;srSeq.push(n);});
+  // Original: each shape complete, up one and down the next; the change happens at the top or bottom
+  // (stepping up to the new shape's top note and back down), then the whole path is played in reverse
+  const classic=idx=>{
+    const path=[];
+    idx.forEach((i,k)=>{
+      let notes=srAscend(srRoute[i].pts);if(k%2)notes=notes.reverse();
+      notes.forEach(n=>{const l=path[path.length-1];if(l&&l.si===n.si&&l.f===n.f){l.leg=i;return;}if(l&&srPitch(l)===srPitch(n))return;path.push({si:n.si,f:n.f,leg:i,dir:k%2?'down':'up'});});
+    });
+    const back=path.slice(0,-1).reverse().map(n=>Object.assign({},n,{dir:n.dir==='up'?'down':'up',ret:true}));
+    push(path.concat(back));
+  };
+  const zig=order=>order.forEach((st,k)=>{
+    const o=srRoute[st.i];let notes=srAscend(o.pts);if(st.dir==='down')notes=notes.reverse();
+    const l=srSeq[srSeq.length-1];
+    if(l){const lp=srPitch(l),f=notes.filter(n=>st.dir==='down'?srPitch(n)<lp:srPitch(n)>lp);if(f.length)notes=f;}
+    // turn around inside the overlap: stop as soon as you reach the next shape's top (going up) or bottom (going down)
+    const nx=order[k+1];
+    if(nx&&nx.i!==st.i&&nx.dir!==st.dir){
+      const Y=srAscend(srRoute[nx.i].pts),cut=st.dir==='up'?srPitch(Y[Y.length-1]):srPitch(Y[0]);
+      const j=notes.findIndex(n=>st.dir==='up'?srPitch(n)>=cut:srPitch(n)<=cut);
+      if(j>=0)notes=notes.slice(0,j+1);
+    }
+    push(notes.map(n=>({si:n.si,f:n.f,leg:st.i,dir:st.dir,ret:!!st.ret})));
+  });
+  const chain=order=>order.forEach((st,k)=>{
+    const o=srRoute[st.i],up=srAscend(o.pts),ex={ret:!!st.ret},nx=order[k+1];
+    const tag=(n,leg,dir)=>Object.assign({si:n.si,f:n.f,leg,dir},ex);
+    push(up.map(n=>tag(n,st.i,'up')));
+    const down=up.slice(0,-1).reverse();
+    if(!nx){push(down.map(n=>tag(n,st.i,'down')));return;}
+    const Y=srAscend(srRoute[nx.i].pts),yl=srPitch(Y[0]);
+    if(yl>=srPitch(up[0]))push(down.filter(n=>srPitch(n)>=yl).map(n=>tag(n,st.i,'down')));
+    else{push(down.map(n=>tag(n,st.i,'down')));push(Y.filter(n=>srPitch(n)<srPitch(up[0])).reverse().map(n=>Object.assign({si:n.si,f:n.f,leg:nx.i,dir:'down'},{ret:!!nx.ret})));}
+  });
   if(sr.run==='shape'){
     const oc=srOccurrences(sr.shape);srRoute=[oc.full[0]||oc.part[0]];
     push(upDown(srRoute[0],0,{}));
@@ -4303,15 +4337,14 @@ function srBuild(){
     const la=A.full.length?A.full:A.part.slice(0,1),lb=B.full.length?B.full:B.part.slice(0,1);
     let best=null;la.forEach(a=>lb.forEach(b=>{const d=Math.abs((a.lo+a.hi)-(b.lo+b.hi));if(!best||d<best.d)best={a,b,d};}));
     srRoute=[best.a,best.b];
-    push(upDown(srRoute[0],0,{}));
-    srLoopFrom=srSeq.length;
-    push(upDown(srRoute[1],1,{}));
-    push(upDown(srRoute[0],0,{ret:true}));
+    // A into B and back into A; with Loop on it keeps cycling from B
+    // A up, B down, B up, A down; with Loop on it starts over and keeps cycling
+    classic([0,1]);
+    srLoopFrom=0;
   } else {
     for(let p=1;p<=5;p++)srRoute.push(...srOccurrences(p).full);
     srRoute.sort((a,b)=>a.lo-b.lo||a.hi-b.hi);
-    srRoute.forEach((o,i)=>push(upDown(o,i,{})));
-    for(let i=srRoute.length-2;i>=0;i--)push(upDown(srRoute[i],i,{ret:true}));
+    classic(srRoute.map((o,i)=>i));
   }
 }
 
