@@ -4217,7 +4217,7 @@ function renderCP() {
     <div class="cb-header" style="border-bottom-color:#3fd2ff;">
       <div>
         <div class="cb-title" style="color:#9be8ff;">SCALE RUNS</div>
-        <div class="cb-subtitle">Play a scale through one shape, two shapes, or the whole neck &middot; finished runs are saved</div>
+        <div class="cb-subtitle">Play a scale through one shape, two shapes, or the whole neck</div>
       </div>
       <button class="cb-close" onclick="closeSR()">&#10005; CLOSE</button>
     </div>
@@ -4237,7 +4237,7 @@ function renderCP() {
         <button class="pos-btn" onclick="srRestart()">RESTART</button>
         <div class="sr-tempo"><span class="sr-lbl">Tempo</span><input type="range" min="30" max="200" step="2" id="srTempo" oninput="srSetTempo(this.value)"><span class="sr-bpm" id="srBpm"></span></div>
         <div class="sr-btns" id="srToggles"></div>
-        <button class="pos-btn sr-done" onclick="srMarkDone()">MARK RUN DONE</button>
+        <button class="pos-btn sr-done" id="srDoneBtn" onclick="srMarkDone()">MARK RUN DONE</button>
       </div>
       <div class="sr-msg" id="srMsg"></div>
       <div class="sr-hist" id="srHist"></div>
@@ -4247,6 +4247,8 @@ function renderCP() {
 <script>
 // ════════════════ SCALE RUNS ════════════════
 // Replaces the Daily Training exercises (that code is still in the file, just not opened anymore).
+// Run counter and history are switched off for now; set to true to bring them back
+const SR_LOGGING=false;
 const SR_STORE='gtScaleRuns',SR_SET='gtScaleRunsSettings';
 const SR_SCALES=[['major','Major'],['minor','Minor'],['pent','Minor Pentatonic'],['blues','Blues']];
 const SR_DEG={0:'1',1:'b2',2:'2',3:'b3',4:'3',5:'4',6:'b5',7:'5',8:'b6',9:'6',10:'b7',11:'7'};
@@ -4444,7 +4446,7 @@ function srToggle(){
       if(!srPlaying)return;
       if(srStep>=srSeq.length-1){
         srLogRun(false);
-        if(sr.loop){srStep=srLoopFrom;}else{srStop();srMessage('Run complete and saved. Nice work.');return;}
+        if(sr.loop){srStep=srLoopFrom;}else{srStop();srMessage(SR_LOGGING?'Run complete and saved. Nice work.':'Run complete.');return;}
       } else srStep++;
       tick();
     },60000/sr.tempo);
@@ -4460,11 +4462,14 @@ function srMessage(t){document.getElementById('srMsg').textContent=t;}
 function srToday(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function srRunName(e){return e.run==='neck'?'Whole neck':e.run==='pair'?POS_SHAPES[e.shape-1]+' into '+POS_SHAPES[e.shape2-1]:POS_SHAPES[e.shape-1]+' shape'+(e.range==='root'?' (root to root)':'');}
 function srLogRun(manual){
+  if(!SR_LOGGING)return;
   srLog.push({t:Date.now(),day:srToday(),scale:sr.scale,key:sr.key,run:sr.run,shape:sr.run!=='neck'?sr.shape:null,shape2:sr.run==='pair'?sr.shape2:null,range:sr.run==='shape'?sr.range:'full',bpm:manual?0:sr.tempo});
   srSaveLog();renderSRHist();srUpdateHdr();
 }
 function srMarkDone(){srStop();srLogRun(true);srMessage('Run saved (played at your own pace).');}
 function renderSRHist(){
+  const h=document.getElementById('srHist'),d=document.getElementById('srDoneBtn');
+  h.style.display=d.style.display=SR_LOGGING?'':'none';if(!SR_LOGGING)return;
   const today=srLog.filter(e=>e.day===srToday()).length;
   const best={};srLog.forEach(e=>{if(!e.bpm)return;const k=e.scale+'|'+srRunName(e);best[k]=Math.max(best[k]||0,e.bpm);});
   const sc=k=>SR_SCALES.find(x=>x[0]===k)[1];
@@ -4475,7 +4480,8 @@ function renderSRHist(){
     `<div class="sr-h-col"><div class="sr-h-title">Today</div><div class="sr-today">${today} run${today===1?'':'s'}</div><div class="sr-h-title">Fastest tempo</div>${bests||'<div class="sr-h-empty">Finish a run with Play to set one.</div>'}</div>`+
     `<div class="sr-h-col"><div class="sr-h-title">Recent runs</div>${recent||'<div class="sr-h-empty">No runs yet.</div>'}</div>`;
 }
-function srUpdateHdr(){const el=document.getElementById('srHdrStatus');if(!el)return;const n=srLog.filter(e=>e.day===srToday()).length;
+function srUpdateHdr(){const el=document.getElementById('srHdrStatus');if(!el)return;
+  if(!SR_LOGGING){el.style.display='none';return;}const n=srLog.filter(e=>e.day===srToday()).length;
   el.textContent=n?n+' run'+(n===1?'':'s')+' today':'No runs yet today';el.className='dt-hdr-status'+(n?' done':'');}
 
 function openSR(){srStop();srBuild();document.getElementById('srOverlay').classList.add('open');document.getElementById('srMsg').textContent='';renderSRSetup();srRender();renderSRHist();}
